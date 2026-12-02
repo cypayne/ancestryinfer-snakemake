@@ -11,10 +11,21 @@ container: "continuumio/miniconda3:4.8.2"
 
 ###### Config file and sample sheets #####
 
-# format the read list and add a column called sample, which is the first
-# value when the read name is split by "_" 
+# format the read list and add a column called sample, which is the read1
+# file name with the R1 suffix (e.g. ".R1.fastq.gz") removed
 read_list = pd.read_table(config["read_list"], dtype=str, names=["read1", "read2"])
 read_list['sample'] = read_list['read1'].str.split('/').str[-1].str.split('_').str[0]
+
+read_list = pd.read_table(config["read_list"], dtype=str, names=["read1", "read2"])
+r1_suffix = r'[._]R?1\.f(ast)?q(\.gz)?$'
+fname = read_list['read1'].str.strip().str.split('/').str[-1]
+bad = fname[~fname.str.contains(r1_suffix, regex=True)]
+if len(bad):
+    raise ValueError(f"read1 files without a recognizable R1 suffix: {bad.tolist()}")
+read_list['sample'] = fname.str.replace(r1_suffix, '', regex=True)
+dups = read_list['sample'][read_list['sample'].duplicated()]
+if len(dups):
+    raise ValueError(f"duplicate sample names in read list: {dups.unique().tolist()}")
 
 read_list = read_list.set_index(["sample"],drop=False)
 
@@ -31,7 +42,7 @@ aims = f"results/ref/all_AIMs_{genome1}_{genome2}"
 ##### Wildcard constraints #####
 
 wildcard_constraints:
-    sample="|".join(sample_list),
+    sample="|".join(re.escape(s) for s in sample_list),
     read_list="|".join(read_list),
     genome="|".join(re.escape(g) for g in [genome1, genome2]),
 
