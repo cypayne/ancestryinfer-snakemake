@@ -98,10 +98,10 @@ rule calc_hybrid_indices:
         ancestry2="results/hmm/ancestry-probs-par2_allchrs.tsv",
     output:
         hi_file="results/hmm/hybrid_index_file",
-    params:
-        path=config["program_path"],
+    threads: 2,
     shell:
-        "perl {params.path}/parsetsv_ancestry_v2.pl {input.ancestry1} {input.ancestry2} > {output.hi_file} " 
+        "python3 workflow/scripts/parsetsv_ancestry.py {input.ancestry1} {input.ancestry2} --threads {threads}  > {output.hi_file} "
+        #"perl workflow/scripts/parsetsv_ancestry_v2.pl {input.ancestry1} {input.ancestry2} > {output.hi_file} " 
 
 
 
